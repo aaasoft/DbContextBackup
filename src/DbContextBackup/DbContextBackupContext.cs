@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace DbContextBackup;
@@ -58,7 +59,7 @@ public abstract class DbContextBackupContext
         HashSet<Type> backupClassHashSet = null;
         if (backupClasses != null)
             backupClassHashSet = backupClasses.ToHashSet();
-        var entityTypes = dbContext.Model.GetEntityTypes()
+        var entityTypes = dbContext.GetService<IDesignTimeModel>().Model.GetEntityTypes()
             .Where(t =>
             {
                 if (backupClassHashSet == null)

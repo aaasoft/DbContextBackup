@@ -26,10 +26,14 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
             currentTableProperties = entityType.GetProperties().ToArray();
             currentTable = new Quick.Excel.table();
             tablesDict[entityType.GetTableName()] = currentTable;
-            var headRow = new Quick.Excel.tr();
-            headRow.AddRange(currentTableProperties.Select(t => new Quick.Excel.th(t.GetComment())));
-            headRow.AddRange(currentTableProperties.Select(t => new Quick.Excel.th(t.GetColumnName())));
-            currentTable.Add(headRow);
+            
+            var columnCommentRow = new Quick.Excel.tr();
+            columnCommentRow.AddRange(currentTableProperties.Select(t => new Quick.Excel.th(t.GetComment())));
+            currentTable.Add(columnCommentRow);
+
+            var columnNameRow = new Quick.Excel.tr();
+            columnNameRow.AddRange(currentTableProperties.Select(t => new Quick.Excel.th(t.GetColumnName())));
+            currentTable.Add(columnNameRow);
         }, row =>
         {
             var dataRow = new Quick.Excel.tr();
