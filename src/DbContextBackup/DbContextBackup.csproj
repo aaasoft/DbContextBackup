@@ -6,9 +6,9 @@
     <Version>8.0.15</Version>
     <Authors>scbeta</Authors>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <RepositoryUrl>https://github.com/aaasoft/DbContextBackup</RepositoryUrl>
+    <RepositoryUrl>https://cnb.cool/scbeta/DbContextBackup</RepositoryUrl>
     <Description>Backup and restore data from database with DbContext.</Description>
-    <PackageProjectUrl>https://github.com/aaasoft/DbContextBackup</PackageProjectUrl>
+    <PackageProjectUrl>https://cnb.cool/scbeta/DbContextBackup</PackageProjectUrl>
   </PropertyGroup>
 
   <ItemGroup>
