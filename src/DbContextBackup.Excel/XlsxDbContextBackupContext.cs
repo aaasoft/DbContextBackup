@@ -27,6 +27,7 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
             currentTable = new Quick.Excel.table();
             tablesDict[entityType.GetTableName()] = currentTable;
             var headRow = new Quick.Excel.tr();
+            headRow.AddRange(currentTableProperties.Select(t => new Quick.Excel.th(t.GetComment())));
             headRow.AddRange(currentTableProperties.Select(t => new Quick.Excel.th(t.GetColumnName())));
             currentTable.Add(headRow);
         }, row =>
@@ -75,13 +76,13 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
                 continue;
             }
             //如果表里面没有数据
-            if (table.Count < 2)
+            if (table.Count < 3)
             {
                 position += table.Count;
                 continue;
             }
             var propertyDict = currentEntityType.GetProperties().ToDictionary(t => t.GetColumnName(), t => t);
-            var headRow = table[0];
+            var headRow = table[1];
             var headDict = new Dictionary<int, string>();
             for (var i = 0; i < headRow.Count; i++)
             {
@@ -89,7 +90,7 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
             }
             position++;
 
-            for (var i = 1; i < table.Count; i++)
+            for (var i = 2; i < table.Count; i++)
             {
                 position++;
                 updateProgress();
