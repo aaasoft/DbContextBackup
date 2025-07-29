@@ -18,6 +18,21 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
         DbContextBackupContextTextResource textResource = null) : base(progressNotify, stateNotify, textResource)
     { }
 
+    private string getPropertyDisplayName(IProperty t)
+    {
+        string columnDisplayName = default;
+        try
+        {
+            columnDisplayName = t.GetComment();
+        }
+        catch { }
+        if (string.IsNullOrEmpty(columnDisplayName))
+            columnDisplayName = t.PropertyInfo?.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
+        if (string.IsNullOrEmpty(columnDisplayName))
+            columnDisplayName = t.FieldInfo?.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
+        return columnDisplayName;
+    }
+
     public override void Backup(DbContext dbContext, Stream backupStream, Func<string, string> tableNameProcessor = null, Type[] backupClasses = null)
     {
         var tablesDict = new Dictionary<string, Quick.Excel.table>();
@@ -30,15 +45,7 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
             tablesDict[entityType.GetTableName()] = currentTable;
 
             var columnCommentRow = new Quick.Excel.tr();
-            columnCommentRow.AddRange(currentTableProperties.Select(t =>
-            {
-                var columnDisplayName = t.GetComment();
-                if (string.IsNullOrEmpty(columnDisplayName))
-                    columnDisplayName = t.PropertyInfo?.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
-                if (string.IsNullOrEmpty(columnDisplayName))
-                    columnDisplayName = t.FieldInfo?.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
-                return new Quick.Excel.th(columnDisplayName);
-            }));
+            columnCommentRow.AddRange(currentTableProperties.Select(t => new Quick.Excel.th(getPropertyDisplayName(t))));
             currentTable.Add(columnCommentRow);
 
             var columnNameRow = new Quick.Excel.tr();
@@ -117,35 +124,42 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
                     var fieldValueStr = dataRow[j].value;
                     object fieldValue = fieldValueStr;
                     var property = propertyDict[columnName];
-                    if (fieldValue == null) { }
-                    else if (property.ClrType == typeof(byte) || property.ClrType == typeof(byte?))
-                        fieldValue = byte.Parse(fieldValueStr);
-                    else if (property.ClrType == typeof(short) || property.ClrType == typeof(short?))
-                        fieldValue = short.Parse(fieldValueStr);
-                    else if (property.ClrType == typeof(int) || property.ClrType == typeof(int?))
-                        fieldValue = int.Parse(fieldValueStr);
-                    else if (property.ClrType == typeof(long) || property.ClrType == typeof(long?))
-                        fieldValue = long.Parse(fieldValueStr);
-                    else if (property.ClrType == typeof(float) || property.ClrType == typeof(float?))
-                        fieldValue = float.Parse(fieldValueStr);
-                    else if (property.ClrType == typeof(double) || property.ClrType == typeof(double?))
-                        fieldValue = double.Parse(fieldValueStr);
-                    else if (property.ClrType == typeof(decimal) || property.ClrType == typeof(decimal?))
-                        fieldValue = decimal.Parse(fieldValueStr);
-                    else if (property.ClrType == typeof(bool) || property.ClrType == typeof(bool?))
+                    try
                     {
-                        switch (fieldValueStr)
+                        if (fieldValue == null) { }
+                        else if (property.ClrType == typeof(byte) || property.ClrType == typeof(byte?))
+                            fieldValue = byte.Parse(fieldValueStr);
+                        else if (property.ClrType == typeof(short) || property.ClrType == typeof(short?))
+                            fieldValue = short.Parse(fieldValueStr);
+                        else if (property.ClrType == typeof(int) || property.ClrType == typeof(int?))
+                            fieldValue = int.Parse(fieldValueStr);
+                        else if (property.ClrType == typeof(long) || property.ClrType == typeof(long?))
+                            fieldValue = long.Parse(fieldValueStr);
+                        else if (property.ClrType == typeof(float) || property.ClrType == typeof(float?))
+                            fieldValue = float.Parse(fieldValueStr);
+                        else if (property.ClrType == typeof(double) || property.ClrType == typeof(double?))
+                            fieldValue = double.Parse(fieldValueStr);
+                        else if (property.ClrType == typeof(decimal) || property.ClrType == typeof(decimal?))
+                            fieldValue = decimal.Parse(fieldValueStr);
+                        else if (property.ClrType == typeof(bool) || property.ClrType == typeof(bool?))
                         {
-                            case "0":
-                                fieldValue = false;
-                                break;
-                            case "1":
-                                fieldValue = true;
-                                break;
-                            default:
-                                fieldValue = bool.Parse(fieldValueStr);
-                                break;
+                            switch (fieldValueStr)
+                            {
+                                case "0":
+                                    fieldValue = false;
+                                    break;
+                                case "1":
+                                    fieldValue = true;
+                                    break;
+                                default:
+                                    fieldValue = bool.Parse(fieldValueStr);
+                                    break;
+                            }
                         }
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new FormatException($"在第[{i}]行第[{j}]列处理值[{fieldValueStr}]时出错，字段名[{columnName}]", ex);
                     }
                     jsonObj[columnName] = JsonValue.Create(fieldValue);
                 }
