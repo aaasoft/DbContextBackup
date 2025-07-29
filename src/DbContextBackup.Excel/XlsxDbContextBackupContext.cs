@@ -28,13 +28,15 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
             currentTableProperties = entityType.GetProperties().ToArray();
             currentTable = new Quick.Excel.table();
             tablesDict[entityType.GetTableName()] = currentTable;
-            
+
             var columnCommentRow = new Quick.Excel.tr();
             columnCommentRow.AddRange(currentTableProperties.Select(t =>
             {
                 var columnDisplayName = t.GetComment();
                 if (string.IsNullOrEmpty(columnDisplayName))
-                    columnDisplayName = t.FieldInfo.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
+                    columnDisplayName = t.PropertyInfo?.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
+                if (string.IsNullOrEmpty(columnDisplayName))
+                    columnDisplayName = t.FieldInfo?.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
                 return new Quick.Excel.th(columnDisplayName);
             }));
             currentTable.Add(columnCommentRow);
