@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Data.Common;
 using System.Reflection;
 using System.Text.Json;
@@ -30,7 +31,10 @@ public abstract class DbContextBackupContext
         var tableDisplayName = entityType.ClrType
             .GetCustomAttribute<CommentAttribute>()?.Comment;
         if (string.IsNullOrEmpty(tableDisplayName))
-            tableDisplayName = entityType.DisplayName();
+            tableDisplayName = entityType.ClrType
+                .GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
+        if (string.IsNullOrEmpty(tableDisplayName))
+                tableDisplayName = entityType.DisplayName();
         tableDisplayName += $"({entityType.GetTableName()})";
         return tableDisplayName;
     }

@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Reflection;
 using System.Runtime.Serialization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -28,7 +30,13 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
             tablesDict[entityType.GetTableName()] = currentTable;
             
             var columnCommentRow = new Quick.Excel.tr();
-            columnCommentRow.AddRange(currentTableProperties.Select(t => new Quick.Excel.th(t.GetComment())));
+            columnCommentRow.AddRange(currentTableProperties.Select(t =>
+            {
+                var columnDisplayName = t.GetComment();
+                if (string.IsNullOrEmpty(columnDisplayName))
+                    columnDisplayName = t.FieldInfo.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
+                return new Quick.Excel.th(columnDisplayName);
+            }));
             currentTable.Add(columnCommentRow);
 
             var columnNameRow = new Quick.Excel.tr();
