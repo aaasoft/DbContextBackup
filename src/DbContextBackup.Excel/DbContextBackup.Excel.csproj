@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>10.0.2025.1</Version>
+    <Version>8.0.2026.1</Version>
     <Authors>scbeta</Authors>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://cnb.cool/scbeta/DbContextBackup</RepositoryUrl>
