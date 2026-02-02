@@ -1,30 +1,30 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Version>2026.1.110</Version>
-    <Authors>scbeta</Authors>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-    <RepositoryUrl>https://cnb.cool/scbeta/DbContextBackup</RepositoryUrl>
-    <Description>Backup and restore data from database with DbContext.</Description>
-    <PackageProjectUrl>https://cnb.cool/scbeta/DbContextBackup</PackageProjectUrl>
-	<IsAotCompatible>true</IsAotCompatible>
-  </PropertyGroup>
+	<PropertyGroup>
+		<TargetFrameworks>net6.0;net8.0</TargetFrameworks>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Version>2026.1.110</Version>
+		<Authors>scbeta</Authors>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<RepositoryUrl>https://cnb.cool/scbeta/DbContextBackup</RepositoryUrl>
+		<Description>Backup and restore data from database with DbContext.</Description>
+		<PackageProjectUrl>https://cnb.cool/scbeta/DbContextBackup</PackageProjectUrl>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <None Include="..\..\README.md">
-      <Pack>True</Pack>
-      <PackagePath>\</PackagePath>
-    </None>
-  </ItemGroup>
+	<ItemGroup>
+		<None Include="..\..\README.md">
+			<Pack>True</Pack>
+			<PackagePath>\</PackagePath>
+		</None>
+	</ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Quick.Excel" Version="1.0.9" />
-  </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Quick.Excel" Version="1.0.9" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\DbContextBackup\DbContextBackup.csproj" />
-  </ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\DbContextBackup\DbContextBackup.csproj" />
+	</ItemGroup>
 
 </Project>
