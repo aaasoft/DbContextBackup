@@ -1,10 +1,11 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using System.ComponentModel;
 using System.Reflection;
 using System.Runtime.Serialization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
+using System.Text.Json.Serialization;
 
 namespace DbContextBackup.Excel;
 
@@ -13,9 +14,10 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
     private Quick.Excel.XSSFExcelProvider excelProvider = new Quick.Excel.XSSFExcelProvider();
 
     public XlsxDbContextBackupContext(
+        Func<Type, JsonSerializerContext> getJsonSerializerContextFunc,
         Action<int, string> progressNotify = null,
         Action<string> stateNotify = null,
-        DbContextBackupContextTextResource textResource = null) : base(progressNotify, stateNotify, textResource)
+        DbContextBackupContextTextResource textResource = null) : base(getJsonSerializerContextFunc, progressNotify, stateNotify, textResource)
     { }
 
     private string getPropertyDisplayName(IProperty t)
@@ -161,12 +163,15 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
                     {
                         throw new FormatException($"在第[{i}]行第[{j}]列处理值[{fieldValueStr}]时出错，字段名[{columnName}]", ex);
                     }
-                    jsonObj[columnName] = JsonValue.Create(fieldValue);
+                    jsonObj[columnName] = ConvertToJsonValue(fieldValue);
                 }
                 object item = null;
                 try
                 {
-                    item = jsonObj.Deserialize(currentEntityType.ClrType);
+                    var jsonSerializerContext = GetJsonSerializerContextFunc?.Invoke(currentEntityType.ClrType);
+                    if (jsonSerializerContext == null)
+                        throw new ArgumentNullException("Can't found JsonSerializerContext for type: " + currentEntityType.ClrType.FullName);
+                    item = jsonObj.Deserialize(currentEntityType.ClrType, jsonSerializerContext);
                 }
                 catch (Exception ex)
                 {

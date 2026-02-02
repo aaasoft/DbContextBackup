@@ -1,7 +1,8 @@
 using System.ComponentModel;
-using System.Data.Common;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -13,14 +14,17 @@ public abstract class DbContextBackupContext
     protected Action<int, string> ProgressNotifyAction;
     protected Action<string> StateNotifyAction;
     protected DbContextBackupContextTextResource TextResource;
+    protected Func<Type, JsonSerializerContext> GetJsonSerializerContextFunc;
 
     public DbContextBackupContext(
+        Func<Type, JsonSerializerContext> getJsonSerializerContextFunc,
         Action<int, string> progressNotify = null,
         Action<string> stateNotify = null,
         DbContextBackupContextTextResource textResource = null)
     {
-        this.ProgressNotifyAction = progressNotify;
-        this.StateNotifyAction = stateNotify;
+        GetJsonSerializerContextFunc = getJsonSerializerContextFunc;
+        ProgressNotifyAction = progressNotify;
+        StateNotifyAction = stateNotify;
         if (textResource == null)
             textResource = new DbContextBackupContextTextResource();
         this.TextResource = textResource;
@@ -34,7 +38,7 @@ public abstract class DbContextBackupContext
             tableDisplayName = entityType.ClrType
                 .GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
         if (string.IsNullOrEmpty(tableDisplayName))
-                tableDisplayName = entityType.DisplayName();
+            tableDisplayName = entityType.DisplayName();
         tableDisplayName += $"({entityType.GetTableName()})";
         return tableDisplayName;
     }
@@ -138,8 +142,10 @@ public abstract class DbContextBackupContext
             }
             catch (Exception ex)
             {
-                var typeName = model.GetType().FullName;
-                var dataJson = JsonSerializer.Serialize(model, new JsonSerializerOptions() { WriteIndented = true });
+                var type = model.GetType();
+                var typeName = type.FullName;
+                var jsonSerializerContext = GetJsonSerializerContextFunc(type);
+                var dataJson = jsonSerializerContext == null ? model.ToString() : JsonSerializer.Serialize(model, type, jsonSerializerContext);
                 throw new DbUpdateException($"将类型[{typeName}]的数据[{dataJson}]写入数据库时失败。", ex);
             }
             dbContext.Add(model);
@@ -154,4 +160,69 @@ public abstract class DbContextBackupContext
             Restore(dbContext, stream, modelCheckAction);
     }
 
+    protected JsonValue ConvertToJsonValue(object fieldValue)
+    {
+        if (fieldValue == null)
+            return null;
+        if (fieldValue is string)
+            return JsonValue.Create((string)fieldValue);
+        else if (fieldValue is byte)
+            return JsonValue.Create((byte)fieldValue);
+        else if (fieldValue is byte?)
+            return JsonValue.Create((byte?)fieldValue);
+        else if (fieldValue is short)
+            return JsonValue.Create((short)fieldValue);
+        else if (fieldValue is short?)
+            return JsonValue.Create((short?)fieldValue);
+        else if (fieldValue is ushort)
+            return JsonValue.Create((ushort)fieldValue);
+        else if (fieldValue is ushort?)
+            return JsonValue.Create((ushort?)fieldValue);
+        else if (fieldValue is int)
+            return JsonValue.Create((int)fieldValue);
+        else if (fieldValue is int?)
+            return JsonValue.Create((int?)fieldValue);
+        else if (fieldValue is uint)
+            return JsonValue.Create((uint)fieldValue);
+        else if (fieldValue is uint?)
+            return JsonValue.Create((uint?)fieldValue);
+        else if (fieldValue is long)
+            return JsonValue.Create((long)fieldValue);
+        else if (fieldValue is long?)
+            return JsonValue.Create((long?)fieldValue);
+        else if (fieldValue is ulong)
+            return JsonValue.Create((ulong)fieldValue);
+        else if (fieldValue is ulong?)
+            return JsonValue.Create((ulong?)fieldValue);
+        else if (fieldValue is float)
+            return JsonValue.Create((float)fieldValue);
+        else if (fieldValue is float?)
+            return JsonValue.Create((float?)fieldValue);
+        else if (fieldValue is double)
+            return JsonValue.Create((double)fieldValue);
+        else if (fieldValue is double?)
+            return JsonValue.Create((double?)fieldValue);
+        else if (fieldValue is decimal)
+            return JsonValue.Create((decimal)fieldValue);
+        else if (fieldValue is decimal?)
+            return JsonValue.Create((decimal?)fieldValue);
+        else if (fieldValue is DateTime)
+            return JsonValue.Create((DateTime)fieldValue);
+        else if (fieldValue is DateTime?)
+            return JsonValue.Create((DateTime?)fieldValue);
+        else if (fieldValue is DateTimeOffset)
+            return JsonValue.Create((DateTimeOffset)fieldValue);
+        else if (fieldValue is DateTimeOffset?)
+            return JsonValue.Create((DateTimeOffset?)fieldValue);
+        else if (fieldValue is bool)
+            return JsonValue.Create((bool)fieldValue);
+        else if (fieldValue is bool?)
+            return JsonValue.Create((bool?)fieldValue);
+        else if (fieldValue is Guid)
+            return JsonValue.Create((Guid)fieldValue);
+        else if (fieldValue is Guid?)
+            return JsonValue.Create((Guid?)fieldValue);
+        else
+            throw new NotImplementedException("Unsupported type: " + fieldValue.GetType().FullName);
+    }
 }

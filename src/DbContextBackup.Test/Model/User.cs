@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
@@ -13,7 +14,9 @@ namespace DbContextBackup.Test.Model
     {
         [Key]
         [MaxLength(100)]
+        [Comment("用户编号")]
         public string Id { get; set; }
+        [Comment("用户名称")]
         public string Name { get; set; }
     }
 }

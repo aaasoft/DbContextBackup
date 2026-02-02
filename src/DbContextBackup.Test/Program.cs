@@ -18,6 +18,7 @@ Console.WriteLine("CreatDatabase and fill data done.");
 var fileExtion = "xlsx";
 //var fileExtion = "d3b";
 var backupContext = new DbContextBackup.Excel.XlsxDbContextBackupContext(
+    type => ModesJsonSerializerContext.Default2,
     (process, text) => Console.WriteLine($"[Progress][{process}%] {text}"),
     state => Console.WriteLine($"[State] {state}")
     );

@@ -5,6 +5,7 @@ using System.Runtime.Serialization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace DbContextBackup.D3b
 {
@@ -14,9 +15,10 @@ namespace DbContextBackup.D3b
         private static readonly Encoding dbBackupDataEncoding = Encoding.UTF8;
 
         public D3bDbContextBackupContext(
+            Func<Type, JsonSerializerContext> getJsonSerializerContextFunc,
             Action<int, string> progressNotify = null,
             Action<string> stateNotify = null,
-            DbContextBackupContextTextResource textResource = null) : base(progressNotify, stateNotify, textResource)
+            DbContextBackupContextTextResource textResource = null) : base(getJsonSerializerContextFunc, progressNotify, stateNotify, textResource)
         { }
 
         public override void Backup(DbContext dbContext, Stream backupStream, Func<string, string> tableNameProcessor = null, Type[] backupClasses = null)
@@ -39,7 +41,7 @@ namespace DbContextBackup.D3b
                             var fieldValue = item.Value;
                             if (fieldValue == null || fieldValue is DBNull)
                                 continue;
-                            jObj[fieldName] = JsonValue.Create(fieldValue);
+                            jObj[fieldName] = ConvertToJsonValue(fieldValue);
                         }
                         writer.WriteLine(jObj.ToJsonString());
                     });
@@ -102,7 +104,10 @@ namespace DbContextBackup.D3b
                             object item = null;
                             try
                             {
-                                item = JsonSerializer.Deserialize(line, currentEntityType.ClrType);
+                                var jsonSerializerContext = GetJsonSerializerContextFunc?.Invoke(currentEntityType.ClrType);
+                                if (jsonSerializerContext == null)
+                                    throw new ArgumentNullException("Can't found JsonSerializerContext for type: " + currentEntityType.ClrType.FullName);
+                                item = JsonSerializer.Deserialize(line, currentEntityType.ClrType, jsonSerializerContext);
                             }
                             catch (Exception ex)
                             {
