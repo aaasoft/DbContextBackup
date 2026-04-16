@@ -119,11 +119,14 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
                 updateProgress();
 
                 var dataRow = table[i];
+                var isAllCellEmpty = true;
                 var jsonObj = new JsonObject();
                 for (var j = 0; j < dataRow.Count; j++)
                 {
                     var columnName = headDict[j];
                     var fieldValueStr = dataRow[j].value;
+                    if (!string.IsNullOrEmpty(fieldValueStr))
+                        isAllCellEmpty = false;
                     object fieldValue = fieldValueStr;
                     var property = propertyDict[columnName];
                     try
@@ -165,6 +168,8 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
                     }
                     jsonObj[columnName] = ConvertToJsonValue(fieldValue);
                 }
+                if (isAllCellEmpty)
+                    continue;
                 object item = null;
                 try
                 {
@@ -177,7 +182,14 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
                 {
                     throw new SerializationException($"将数据[{jsonObj}]反序列化为类型[{currentEntityType.ClrType.FullName}]时失败。", ex);
                 }
-                modelCheckAction?.Invoke(item);
+                try
+                {
+                    modelCheckAction?.Invoke(item);
+                }
+                catch (Exception ex)
+                {
+                    throw new IOException($"检查表[{tableName}]中第[{i + 1}]行数据时出错", ex);
+                }
             }
         }
     }
