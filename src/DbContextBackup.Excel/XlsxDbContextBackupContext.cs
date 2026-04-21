@@ -131,7 +131,7 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
                     var property = propertyDict[columnName];
                     try
                     {
-                        if (fieldValue == null) { }
+                        if (string.IsNullOrEmpty(fieldValueStr)) { }
                         else if (property.ClrType == typeof(byte) || property.ClrType == typeof(byte?))
                             fieldValue = byte.Parse(fieldValueStr);
                         else if (property.ClrType == typeof(short) || property.ClrType == typeof(short?))
@@ -164,7 +164,7 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
                     }
                     catch (Exception ex)
                     {
-                        throw new FormatException($"在第[{i}]行第[{j}]列处理值[{fieldValueStr}]时出错，字段名[{columnName}]", ex);
+                        throw new FormatException($"在Sheet[{tableName}]第[{i}]行第[{j}]列处理值[{fieldValueStr}]时出错，字段名[{columnName}]", ex);
                     }
                     jsonObj[columnName] = ConvertToJsonValue(fieldValue);
                 }
