@@ -20,7 +20,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Quick.Excel" Version="1.0.10" />
+		<PackageReference Include="Quick.Excel" Version="2026.1.522" />
 	</ItemGroup>
 
 	<ItemGroup>
