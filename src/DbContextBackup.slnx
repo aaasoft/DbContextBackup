@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="DbContextBackup.Excel/DbContextBackup.Excel.csproj" />
+  <Project Path="DbContextBackup.Test/DbContextBackup.Test.csproj" />
+  <Project Path="DbContextBackup/DbContextBackup.csproj" />
+</Solution>
