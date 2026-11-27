@@ -4,7 +4,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace DbContextBackup;
@@ -81,10 +80,14 @@ public abstract class DbContextBackupContext
             i++;
 
             var modelType = entityType.ClrType;
+            var jsonSerializerContext = GetJsonSerializerContextFunc(modelType);
             var query = (IQueryable)dbContextSetMethodDef.MakeGenericMethod(modelType).Invoke(dbContext, null);
             foreach (var item in query)
             {
-                onBackupOneRowAction?.Invoke(JsonSerializer.Deserialize<JsonObject>(JsonSerializer.Serialize(item, jsonSerializerOptions)));
+                var json = jsonSerializerContext == null ?
+                    JsonSerializer.Serialize(item, modelType, jsonSerializerOptions)
+                    : JsonSerializer.Serialize(item, modelType, jsonSerializerContext);
+                onBackupOneRowAction?.Invoke(JsonSerializer.Deserialize<JsonObject>(json));
             }
         }
     }
