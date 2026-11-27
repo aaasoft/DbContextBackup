@@ -4,7 +4,6 @@ using System.IO.Compression;
 using System.Runtime.Serialization;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace DbContextBackup.D3b
@@ -21,7 +20,7 @@ namespace DbContextBackup.D3b
             DbContextBackupContextTextResource textResource = null) : base(getJsonSerializerContextFunc, progressNotify, stateNotify, textResource)
         { }
 
-        public override void Backup(DbContext dbContext, Stream backupStream, Func<string, string> tableNameProcessor = null, Type[] backupClasses = null)
+        public override void Backup(DbContext dbContext, Stream backupStream, Type[] backupClasses = null)
         {
             using (var zipArchive = new ZipArchive(backupStream, ZipArchiveMode.Create, true))
             {
@@ -29,20 +28,11 @@ namespace DbContextBackup.D3b
                 using (var stream = dataEntry.Open())
                 using (var writer = new StreamWriter(stream, dbBackupDataEncoding))
                 {
-                    innerBackup(dbContext, tableNameProcessor, backupClasses, entityType =>
+                    innerBackup(dbContext, backupClasses, entityType =>
                     {
                         writer.WriteLine($"#{entityType.ClrType.FullName}");
-                    }, row =>
+                    }, jObj =>
                     {
-                        var jObj = new JsonObject();
-                        foreach (var item in row)
-                        {
-                            var fieldName = item.Key;
-                            var fieldValue = item.Value;
-                            if (fieldValue == null || fieldValue is DBNull)
-                                continue;
-                            jObj[fieldName] = ConvertToJsonValue(fieldValue);
-                        }
                         writer.WriteLine(jObj.ToJsonString());
                     });
                 }

@@ -43,31 +43,27 @@ public abstract class DbContextBackupContext
         return tableDisplayName;
     }
 
-    public void Backup(DbContext dbContext, string backupFile, Func<string, string> tableNameProcessor = null, Type[] backupClasses = null)
+    public void Backup(DbContext dbContext, string backupFile, Type[] backupClasses = null)
     {
         using (var stream = File.OpenWrite(backupFile))
-            Backup(dbContext, stream, tableNameProcessor, backupClasses);
+            Backup(dbContext, stream, backupClasses);
     }
 
-    public abstract void Backup(DbContext dbContext, Stream backupStream, Func<string, string> tableNameProcessor = null, Type[] backupClasses = null);
+    public abstract void Backup(DbContext dbContext, Stream backupStream, Type[] backupClasses = null);
+    private JsonSerializerOptions jsonSerializerOptions = new JsonSerializerOptions() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     protected void innerBackup(
         DbContext dbContext,
-        Func<string, string> tableNameProcessor,
         Type[] backupClasses,
         Action<IEntityType> onBackupClassChangedAction,
-        Action<Dictionary<string, object>> onBackupOneRowAction)
+        Action<JsonObject> onBackupOneRowAction)
     {
         dbContext.Database.EnsureCreated();
-
-        var connection = dbContext.Database.GetDbConnection();
-        if (connection.State != System.Data.ConnectionState.Open)
-            connection.Open();
 
         HashSet<Type> backupClassHashSet = null;
         if (backupClasses != null)
             backupClassHashSet = backupClasses.ToHashSet();
-        var entityTypes = dbContext.GetService<IDesignTimeModel>().Model.GetEntityTypes()
+        var entityTypes = dbContext.Model.GetEntityTypes()
             .Where(t =>
             {
                 if (backupClassHashSet == null)
@@ -75,49 +71,20 @@ public abstract class DbContextBackupContext
                 return backupClassHashSet.Contains(t.ClrType);
             }).ToArray();
         var i = 1;
+
+        MethodInfo dbContextSetMethodDef = typeof(DbContext).GetMethod("Set", Type.EmptyTypes);
+
         foreach (var entityType in entityTypes)
         {
             onBackupClassChangedAction?.Invoke(entityType);
             ProgressNotifyAction?.Invoke(i * 100 / entityTypes.Length, $"({i}/{entityTypes.Length}) {GetEntityTypeDisplayName(entityType)})");
             i++;
-            var tableName = entityType.GetTableName();
-            if (tableNameProcessor != null)
-                tableName = tableNameProcessor(tableName);
-            using (var cmd = connection.CreateCommand())
+
+            var modelType = entityType.ClrType;
+            var query = (IQueryable)dbContextSetMethodDef.MakeGenericMethod(modelType).Invoke(dbContext, null);
+            foreach (var item in query)
             {
-                cmd.CommandText = $"select * from {tableName}";
-                try
-                {
-                    using (var reader = cmd.ExecuteReader())
-                    {
-                        if (!reader.HasRows)
-                            continue;
-                        var fieldCount = reader.FieldCount;
-                        var fieldList = new List<string>();
-                        for (var fieldOrdinal = 0; fieldOrdinal < fieldCount; fieldOrdinal++)
-                        {
-                            var fieldName = reader.GetName(fieldOrdinal);
-                            fieldList.Add(fieldName);
-                        }
-                        var rowDict = new Dictionary<string, object>();
-                        while (reader.Read())
-                        {
-                            rowDict.Clear();
-                            for (var fieldOrdinal = 0; fieldOrdinal < fieldCount; fieldOrdinal++)
-                            {
-                                var fieldName = fieldList[fieldOrdinal];
-                                var fieldValue = reader.GetValue(fieldOrdinal);
-                                if (fieldValue == null || fieldValue is DBNull)
-                                    continue;
-                                if (fieldValue is bool b)
-                                    fieldValue = Convert.ToInt32(b);
-                                rowDict[fieldName] = fieldValue;
-                            }
-                            onBackupOneRowAction?.Invoke(rowDict);
-                        }
-                    }
-                }
-                catch { }
+                onBackupOneRowAction?.Invoke(JsonSerializer.Deserialize<JsonObject>(JsonSerializer.Serialize(item, jsonSerializerOptions)));
             }
         }
     }

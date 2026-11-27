@@ -35,12 +35,12 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
         return columnDisplayName;
     }
 
-    public override void Backup(DbContext dbContext, Stream backupStream, Func<string, string> tableNameProcessor = null, Type[] backupClasses = null)
+    public override void Backup(DbContext dbContext, Stream backupStream, Type[] backupClasses = null)
     {
         var tablesDict = new Dictionary<string, Quick.Excel.table>();
         Quick.Excel.table currentTable = null;
         IProperty[] currentTableProperties = null;
-        innerBackup(dbContext, tableNameProcessor, backupClasses, entityType =>
+        innerBackup(dbContext, backupClasses, entityType =>
         {
             currentTableProperties = entityType.GetProperties().ToArray();
             currentTable = new Quick.Excel.table();
@@ -59,10 +59,10 @@ public class XlsxDbContextBackupContext : DbContextBackupContext
             foreach (var prop in currentTableProperties)
             {
                 string cellValue = null;
-                if (row.TryGetValue(prop.GetColumnName(), out var value))
+                if(row.TryGetPropertyValue(prop.GetColumnName(),out var valueNode))
                 {
-                    if (value != null && value is not DBNull)
-                        cellValue = value.ToString();
+                    if (valueNode != null && valueNode is JsonValue)
+                        cellValue = valueNode.AsValue().ToString();
                 }
                 dataRow.Add(new Quick.Excel.td(cellValue));
             }

@@ -1,4 +1,5 @@
-﻿using DbContextBackup.Test.Model;
+﻿using DbContextBackup;
+using DbContextBackup.Test.Model;
 
 Console.WriteLine("Creating Database and fill data...");
 using (var dbContext = new MyDbContext())
@@ -15,13 +16,25 @@ using (var dbContext = new MyDbContext())
 }
 Console.WriteLine("CreatDatabase and fill data done.");
 
-var fileExtion = "xlsx";
-//var fileExtion = "d3b";
-var backupContext = new DbContextBackup.Excel.XlsxDbContextBackupContext(
-    type => ModesJsonSerializerContext.Default2,
-    (process, text) => Console.WriteLine($"[Progress][{process}%] {text}"),
-    state => Console.WriteLine($"[State] {state}")
-    );
+Action<int, string> progressNotify = (process, text) => Console.WriteLine($"[Progress][{process}%] {text}");
+Action<string> stateNotify = state => Console.WriteLine($"[State] {state}");
+
+DbContextBackupContext backupContext;
+//xlsx,d3b
+var fileExtion = "d3b";
+switch (fileExtion)
+{
+    case "xlsx":
+        backupContext = new DbContextBackup.Excel.XlsxDbContextBackupContext(
+            type => ModesJsonSerializerContext.Default2, progressNotify, stateNotify);
+        break;
+    case "d3b":
+        backupContext = new DbContextBackup.D3b.D3bDbContextBackupContext(
+            type => ModesJsonSerializerContext.Default2, progressNotify, stateNotify);
+        break;
+    default:
+        throw new NotImplementedException();
+}
 var backupFile = $"backup_{DateTime.Now.ToString("yyyyMMdd_HHmmss")}.{fileExtion}";
 Console.WriteLine("Backuping...");
 using (var dbContext = new MyDbContext())
